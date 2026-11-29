@@ -15,5 +15,7 @@ window.OS_CHAPTERS = [
   { ch: 7,  title: "교착상태",                  summary: "summary/ch07.html", quiz: "quiz/ch07.html",    range: "final" },
   { ch: 8,  title: "메모리와 할당",             summary: "summary/ch08.html", quiz: "quiz/ch08.html",    range: "final" },
   { ch: 9,  title: "페이징 메모리",             summary: "summary/ch09.html", quiz: "quiz/ch09.html",    range: "final" },
-  { ch: 10, title: "가상 메모리 관리",          summary: "summary/ch10.html", quiz: "quiz/ch10.html",    range: "final" }
+  { ch: 10, title: "가상 메모리 관리",          summary: "summary/ch10.html", quiz: "quiz/ch10.html",    range: "final" },
+  { ch: 11, title: "파일 시스템",               summary: "summary/ch11.html", quiz: "quiz/ch11.html",    range: "final" },
+  { ch: 12, title: "저장장치와 입출력 시스템",  summary: "summary/ch12.html", quiz: "quiz/ch12.html",    range: "final" }
 ];

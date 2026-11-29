@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>11장 요약 · 파일 시스템</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="wrap">
+  <nav class="topnav"><a href="../index.html">← 홈</a><a href="ch10.html">← 10장</a><a href="../quiz/ch11.html">11장 문제 풀기</a><a href="ch12.html">12장 →</a><button class="btn noprint" type="button" onclick="window.print()" style="margin-left:auto">인쇄 / PDF</button></nav>
+  <article class="sheet">
+    <span class="pill" style="color:var(--calc);border-color:var(--calc)">기말 범위 · 비중 큼</span>
+    <h1>11장 파일 시스템</h1>
+    <p class="sub">파일·디렉터리를 저장장치에 어떻게 담고, 찾고, 지우는지</p>
+
+<div class="flow"><span>파일(속성·헤더)</span><i>→</i><span>파티션·포맷·블록</span><i>→</i><span>파일 구조</span><i>→</i><span>디렉터리·경로</span><i>→</i><span>블록 할당·빈 공간 관리</span></div>
+
+<h2>1. 파일 시스템과 파일</h2>
+<ul class="tight">
+<li><b>파일 시스템</b> = 파일 테이블 + 저장장치. 사용자는 저장장치에 직접 못 가고 파일 시스템을 통해서만 파일을 다룸(보호). 윈도우: FAT(옛날) → <mark>NTFS</mark>, 유닉스: <mark>UFS·EXT</mark>.</li>
+<li>기능: 파일·디렉터리 구성/관리, 접근 방법 제공, 접근 권한 관리, 무결성 보장, 백업·복구, 암호화.</li>
+<li><b>블록</b> = 파일 시스템의 주소 단위이자 OS ↔ 저장장치 <mark>전송 단위</mark> (메모리는 바이트 단위). 보통 4KB.</li>
+<li>실행 파일(스스로 프로세스가 됨) vs 데이터 파일(연결 프로그램이 열어 줌). 윈도우 실행 파일은 .exe·.com, <mark>유닉스 실행 파일은 확장자가 없음</mark>.</li>
+<li>파일 이름 = 이름.확장자 (마침표가 여러 개면 <mark>마지막 마침표 뒤</mark>가 확장자), 경로 포함 최대 255자. 윈도우는 대소문자 <mark>구분 X</mark>, 유닉스는 <mark>구분 O</mark>. 유닉스는 공백 문자 사용 불가 → 밑줄(_) 권장.</li>
+</ul>
+<div class="tbl"><table>
+<tr><th></th><th>파일 속성</th><th>파일 헤더</th></tr>
+<tr><td>내용</td><td>모든 파일 공통: 이름, 종류, 크기, 시간, 위치, 소유자, 접근 권한, 읽기 전용·숨김</td><td>종류별 개별 정보: 사진 해상도·셔터 속도·조리개, mp3 가수 이름 등</td></tr>
+<tr><td>관리</td><td>OS가 파일 테이블에서</td><td>파일 맨 앞, 응용 프로그램이 사용</td></tr>
+</table></div>
+
+<h2>2. 파티션, 부팅, 포맷</h2>
+<ul class="tight">
+<li><b>파티션</b> = 저장장치를 <mark>논리적으로 구분한 영역</mark>(C:, D:). 파티션마다 파일 시스템·파일 테이블이 따로. 유닉스는 <b>마운트</b>로 여러 파티션을 하나의 디렉터리 계층에 붙여 통합(떼기 = 언마운트).</li>
+<li>부팅: <mark>BIOS</mark>(롬의 펌웨어, 하드웨어 점검) → <mark>MBR</mark>의 부트 로더 실행. MBR에는 파티션 정보(= <b>마스터 파티션 테이블</b>)도 있음. MBR 한계(파티션 수, 2TB) → <b>GPT</b>(+ UEFI)로 개선.</li>
+<li><b>포맷</b> = 파일 시스템 초기화. <b>빠른 포맷</b>: 파일 테이블만 초기화(데이터 남음 → 복구 프로그램으로 일부 복구 가능). <b>느린 포맷</b>: 데이터까지 모두 지우고 섹터 검사(<mark>불량 섹터 확인</mark>, 오래 걸림).</li>
+<li>블록 크기 ↑ → 주소 관리 오버헤드 ↓, <mark>내부 단편화 ↑</mark>. 블록 크기 ↓ → 반대. 저장·삭제 반복 → 외부 단편화 → 조각 모음.</li>
+</ul>
+
+<h2>3. 파일 구조 3가지</h2>
+<div class="tbl"><table>
+<tr><th>구조</th><th>설명</th><th>장단점</th></tr>
+<tr><td>순차</td><td>한 줄로 늘어섬(카세트테이프), 순차 접근</td><td>공간 낭비 없음·단순 / 삽입·삭제·검색 느림</td></tr>
+<tr><td>인덱스</td><td>순차 구조 + 인덱스 테이블 → <mark>순차·직접 접근 둘 다 가능</mark>(음악 CD)</td><td>현대 파일 시스템 / 인덱스 탐색 오버헤드</td></tr>
+<tr><td>직접</td><td>키에 <mark>해시 함수</mark>를 적용해 물리 주소를 바로 계산</td><td>접근 매우 빠름 / 고르게 안 퍼지면 공간 낭비</td></tr>
+</table></div>
+
+<h2>4. 디렉터리와 경로</h2>
+<ul class="tight">
+<li><b>디렉터리</b> = 파일을 모아 두는 논리적 저장 공간. 최상위 = 루트. <code>.</code> 현재, <code>..</code> 상위.</li>
+<li>구분자: 유닉스 <code>/</code> (루트도 /), 윈도우 <code>\</code>(₩), 윈도우 루트는 <code>C:</code> 같은 드라이브.</li>
+<li><b>절대 경로</b>: 루트 기준, <mark>항상 /로 시작</mark> (/program/data/exm.c). <b>상대 경로</b>: 현재 위치 기준, <mark>/ 이외 문자로 시작</mark> (data/exm.c, ../user/exm.c).</li>
+<li>구조: 1단계 → 다단계(<b>트리</b>, 순환 없음) → 바로가기·링크로 순환 가능 → 현대 = <mark>그래프 구조</mark>.</li>
+</ul>
+
+<h2>5. 블록 할당과 빈 공간 관리</h2>
+<div class="tbl"><table>
+<tr><th>방식</th><th>설명</th><th>대표</th></tr>
+<tr><td>연속 할당</td><td>연속된 블록에 한 덩어리로(세그먼테이션과 비슷). 빈 공간 문제로 거의 안 씀</td><td></td></tr>
+<tr><td>연결 할당 (불연속)</td><td>파일 테이블엔 시작 블록만, 각 블록이 다음 블록을 가리키는 <mark>체인</mark>, 끝은 null. <mark>임의 접근 비효율</mark></td><td>윈도우 <mark>FAT</mark></td></tr>
+<tr><td>인덱스 할당 (불연속)</td><td>블록 주소를 <mark>인덱스 블록</mark>에 모아 둠 → 임의 접근 빠름, 가득 차면 간접 인덱스 블록</td><td>유닉스 <mark>UFS(아이노드)</mark></td></tr>
+</table></div>
+<ul class="tight">
+<li>"연결·인덱스 할당은 연속 할당" = 틀림 (둘 다 <b>불연속</b>).</li>
+<li><b>UFS</b>: 수퍼 블록(파일 시스템 전체 정보) + 아이노드 테이블(파일 메타데이터 + 블록 주소) + 데이터 블록. 아이노드 = 직접 → 간접 → 이중 간접 → 삼중 간접 포인터.</li>
+<li><b>NTFS</b>: 파일 크기 제한 없음, 파일·폴더별 접근 권한, 로그로 복구, 압축·암호화. <b>FAT32</b>: 파일 하나 최대 4GB, 권한 관리 불가.</li>
+<li><b>빈 공간 리스트</b>: 파일 삭제 시 <mark>내용은 지우지 않고</mark> 블록 번호만 리스트에 추가(그래서 복구 가능). 새 파일은 <mark>먼저 들어온 빈 블록부터</mark> 사용.</li>
+</ul>
+
+<div class="box calc"><div class="ttl">🧮 계산: 접근 권한 숫자 · FAT 따라가기 · 블록 수</div>
+<ul class="tight">
+<li><b>chmod 숫자</b> (유닉스 접근 패턴, 첫 글자는 종류: <code>-</code> 일반 파일, <code>d</code> 디렉터리, <code>l</code> 링크)<br>
+나머지 9글자를 <b>소유자 / 그룹 / 기타</b> 3글자씩 끊고 <mark>r = 4, w = 2, x = 1</mark>을 더하기<br>
+예) <code>drwxrw-r--</code> → rwx(4+2+1=7) rw-(4+2=6) r--(4) → <mark>chmod 764</mark><br>
+예) <code>chmod 777</code> = 모두에게 읽기·쓰기·실행</li>
+<li><b>FAT(연결 할당) 따라가기</b>: 파일 테이블의 시작 블록 → FAT의 그 번호 칸에 적힌 다음 블록 → … → null이면 끝<br>
+교재 예) 파일 B 시작 2 → FAT[2]=4 → FAT[4]=12 → FAT[12]=8 → FAT[8]=null → 블록 <mark>2, 4, 12, 8</mark></li>
+<li><b>블록 수와 내부 단편화</b>: 필요한 블록 수 = 파일 크기 ÷ 블록 크기를 <mark>올림</mark>, 낭비 = 블록 수 × 블록 크기 − 파일 크기<br>
+예) 블록 4KB, 파일 10KB → 3블록, 12 − 10 = <mark>2KB 낭비</mark></li>
+</ul>
+</div>
+
+<div class="box exam"><div class="ttl">★ 시험 포인트</div>
+<ul class="tight">
+<li>block / path / directory / format / mount 용어 구분, 파일 속성 vs 파일 헤더</li>
+<li>BIOS → MBR(마스터 파티션 테이블), 빠른 포맷 vs 느린 포맷</li>
+<li>인덱스 파일 구조 = 순차 + 직접, 직접 파일 구조 = 해시</li>
+<li>. / .. / / / \ 기호, 절대 vs 상대 경로, 현대 디렉터리 = 그래프 구조</li>
+<li>연결 할당(FAT) vs 인덱스 할당(UFS), 빈 공간 리스트, chmod 숫자</li>
+</ul></div>
+
+    <div class="foot">근거: 수업 교재 11장 본문·장 끝 요약·연습문제, 연습문제 해답(홀수). <mark>형광펜</mark> = 꼭 외울 것, 주황 상자 = 계산, 점선 상자 = 시험 포인트.</div>
+  </article>
+</div>
+</body>
+</html>
