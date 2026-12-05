@@ -179,6 +179,7 @@
       row.appendChild(show); row.appendChild(okB); row.appendChild(badB);
       wrap.appendChild(row);
       wrap.appendChild(model);
+      if (it.note) wrap.appendChild(el("div", "note", "⚠ " + fmt(it.note)));
       card.appendChild(wrap);
     } else {
       var ul = el("ul", "choices");
