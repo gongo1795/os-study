@@ -14,14 +14,23 @@
     <h1>12장 저장장치와 입출력 시스템</h1>
     <p class="sub">하드디스크 구조 → 디스크 스케줄링 → RAID → 입출력 버스·DMA·인터럽트·시그널</p>
 
+<div class="box prof-box"><div class="ttl">🎓 교수님이 수업에서 짚은 것 (468~478쪽)</div>
+<ul class="tight">
+<li>⭐ 섹터(최소 저장 단위)·트랙(섹터의 집합)·실린더, SSD, ⭐⭐ NVMe</li>
+<li>⭐ 탐색 시간 · 회전 지연 시간 · 전송 시간</li>
+<li>디스크 스케줄링: FCFS 규칙 없음, SSTF 기아 현상, SCAN 기아 현상 X, ⭐ <b>LOOK = 현재 사용</b>, C-LOOK 사용 X(그런 게 있다 정도). 이동 거리는 교재 숫자에 동그라미</li>
+<li class="skip">❌ 광 디스크(CD·DVD), CAV/CLV(470~471쪽) → 시험 안 나옴</li>
+</ul></div>
 <div class="flow"><span>HDD·SSD 구조</span><i>→</i><span>데이터 전송 시간</span><i>→</i><span>디스크 스케줄링</span><i>→</i><span>RAID</span><i>→</i><span>버스·DMA·MMIO</span><i>→</i><span>인터럽트·시그널</span></div>
 
 <h2>1. 저장장치 구조</h2>
 <ul class="tight">
-<li><b>HDD</b>: 플래터(원판) · 스핀들(회전축) · <mark>섹터 = 가장 작은 저장 단위</mark> · 트랙(같은 원) · <b>실린더</b>(여러 플래터의 같은 트랙 묶음) · 헤드(디스크 암에 달림). 전원이 꺼지면 헤드는 <b>파킹</b> 영역으로. 쓸 수 없는 섹터 = 배드 섹터.</li>
-<li><b>SSD</b>: 플래시 메모리, 기계 부품 없음 → 빠르고 조용, 충격에 강함. NVMe = PCIe로 연결하는 고속 SSD.</li>
+<li><b>HDD</b>: 플래터(원판) · 스핀들(회전축) · ⭐ <mark>섹터 = 가장 작은 저장 단위</mark><span class="prof">교수님</span> · 트랙(같은 원 위 <b>섹터의 집합</b>) · <b>실린더</b>(여러 플래터의 같은 트랙 묶음) · 헤드(디스크 암에 달림). 전원이 꺼지면 헤드는 <b>파킹</b> 영역으로. 쓸 수 없는 섹터 = 배드 섹터.</li>
+<li>⭐ <b>SSD</b><span class="prof">교수님</span>: 플래시 메모리, 기계 부품 없음 → 빠르고 조용, 충격에 강함. 대신 비쌈.</li>
+<li>⭐⭐ <b>NVMe</b><span class="prof">교수님</span>: 요즘 SSD 인터페이스(초기 SSD는 HDD와 같은 SATA). 하드디스크보다 수십 배 빠름 (교재 469쪽)</li>
 </ul>
-<div class="tbl"><table>
+<p class="skip"><b>❌ 시험 X</b> <span class="prof">교수님</span>: 광 디스크·CAV/CLV (교재 470~471쪽). 아래 표는 참고만.</p>
+<div class="tbl skip"><table>
 <tr><th></th><th>CAV (각속도 일정)</th><th>CLV (선속도 일정)</th></tr>
 <tr><td>쓰는 곳</td><td><mark>하드디스크</mark></td><td><mark>CD</mark></td></tr>
 <tr><td>섹터</td><td>모든 트랙의 섹터 수 같음 → 바깥쪽 섹터가 더 큼(낭비)</td><td>섹터 크기 같음 → 바깥쪽 트랙에 섹터가 더 많음</td></tr>
@@ -30,22 +39,23 @@
 
 <h2>2. 데이터 전송 시간</h2>
 <ul class="tight">
-<li><mark>데이터 전송 시간 = 탐색 시간 + 회전 지연 시간 + 전송 시간</mark> (교재 472쪽)</li>
+<li>⭐ <span class="prof">교수님</span> <mark>데이터 전송 시간 = 탐색 시간 + 회전 지연 시간 + 전송 시간</mark> (교재 472쪽)<br>
+<span class="small">탐색 = 헤드가 트랙까지 이동 · 회전 지연 = 원하는 섹터가 돌아올 때까지 · 전송 = 읽어서 메모리로</span></li>
 <li>탐색 시간(헤드가 트랙까지 이동) 비중이 <mark>가장 큼</mark> → 조각 모음, 디스크 스케줄링으로 줄임.</li>
 </ul>
 
 <h2>3. 디스크 스케줄링 (교재 표 12-1: 15, 8, 17, 11, 3, 23, 19, 14, 20 / 트랙 0~24)</h2>
 <div class="tbl"><table>
-<tr><th>기법</th><th>방식</th><th>교재 이동 거리</th></tr>
-<tr><td>FCFS</td><td>요청 순서대로. 간단·공평, 비효율</td><td>65</td></tr>
-<tr><td>SSTF</td><td>현재 헤드에서 <mark>가장 가까운</mark> 트랙 먼저(같으면 먼저 요청한 것). <mark>기아 현상</mark></td><td>31 (※ 실제 30)</td></tr>
-<tr><td>블록 SSTF</td><td>요청을 블록(3개씩)으로 묶고 블록 안에서만 SSTF = SSTF + <mark>에이징</mark></td><td>51</td></tr>
-<tr><td>SCAN</td><td>한 방향으로 <mark>끝 트랙(0/24)까지</mark> 간 뒤 반대로. 많이 사용</td><td>38</td></tr>
-<tr><td>C-SCAN</td><td>한 방향으로만 서비스, 돌아올 땐 작업 없이 끝까지 이동. 공평하지만 비효율</td><td>46</td></tr>
-<tr><td>LOOK</td><td>SCAN인데 더 요청 없으면 <mark>끝까지 안 가고</mark> 방향 전환 = <mark>엘리베이터</mark></td><td>35 (※ 실제 32)</td></tr>
-<tr><td>C-LOOK</td><td>C-SCAN + LOOK</td><td>38</td></tr>
+<tr><th>기법</th><th>방식 · <span class="prof">교수님</span> 메모</th><th>교재 이동 거리</th></tr>
+<tr><td>FCFS</td><td>요청 순서대로. 간단·공평<br>🎓 <b>규칙 없이</b> 왔다 갔다 → 비효율</td><td>65</td></tr>
+<tr><td>SSTF</td><td>현재 헤드에서 <mark>가장 가까운</mark> 트랙 먼저(같으면 먼저 요청한 것). <br>🎓 <mark>기아 현상</mark> (멀리 있는 트랙이 계속 밀림)</td><td><b>31</b> ✓<br><span class="small muted">다시 더하면 30</span></td></tr>
+<tr><td>블록 SSTF</td><td>요청을 블록(3개씩)으로 묶고 블록 안에서만 SSTF = SSTF + <mark>에이징</mark></td><td><b>51</b> ✓</td></tr>
+<tr><td>SCAN</td><td>한 방향으로 <mark>끝 트랙(0/24)까지</mark> 간 뒤 반대로. 많이 사용<br>🎓 <b>기아 현상 X</b></td><td><b>38</b> ✓</td></tr>
+<tr><td>C-SCAN</td><td>한 방향으로만 서비스, 돌아올 땐 작업 없이 끝까지 이동. 공평하지만 비효율</td><td><b>46</b> ✓</td></tr>
+<tr><td>LOOK</td><td>SCAN인데 더 요청 없으면 <mark>끝까지 안 가고</mark> 방향 전환 = <mark>엘리베이터</mark><br>⭐ 🎓 <b>현재 사용하는 방식</b>. 그림 12-12의 녹색 = 헤드가 더 이상 접근하지 않는 부분</td><td><b>35</b> ✓<br><span class="small muted">다시 더하면 32</span></td></tr>
+<tr><td>C-LOOK</td><td>C-SCAN + LOOK<br>🎓 <b>사용 X</b>, 그냥 그런 게 있다 정도</td><td>38</td></tr>
 </table></div>
-<p class="note">※ 교재 숫자를 직접 다시 더해 보면 두 곳이 안 맞아요. SSTF는 17→19가 2칸인데 3으로 적혀 31(실제 30, 교재 473~474쪽), LOOK은 3→17이 14칸인데 17로 적혀 35(실제 32, 교재 477~478쪽). 시험에 교재 값이 그대로 나올 수 있으니 둘 다 알아 두세요.</p>
+<p class="small muted">✓ = 교수님이 교재 숫자에 밑줄·동그라미 친 것. 시험은 <b>교재 숫자</b> 기준으로 외우기. (참고: 교재 그림대로 다시 더하면 SSTF는 17→19가 2칸이라 30, LOOK은 3→17이 14칸이라 32. 교재 473~478쪽)</p>
 
 <h2>4. RAID (여러 디스크를 묶어 속도·복구)</h2>
 <div class="tbl"><table>
@@ -91,10 +101,10 @@
 <li><b>이동 거리</b> = 헤드가 지난 트랙 사이 차이의 합. 교재 예(시작 15, 요청 8 17 11 3 23 19 14 20)<br>
 FCFS: 15→8→17→11→3→23→19→14→20 = 7+9+6+8+20+4+5+6 = <mark>65</mark><br>
 SCAN(0 쪽으로 먼저): 15→14→11→8→3→<b>0</b>→17→19→20→23 = 15 + 17 + 6 = <mark>38</mark><br>
-LOOK: 15→…→3에서 바로 돌아 17→19→20→23 = 12 + 14 + 6 = <mark>32</mark> (교재 표기 35)<br>
+LOOK: 15→…→3에서 바로 돌아 17→19→20→23 → 교재 <mark>35</mark> (다시 더하면 12 + 14 + 6 = 32)<br>
 C-SCAN: 15→…→0(15) → 24로 점프(24) → 23→20→19→17(7) = <mark>46</mark><br>
 C-LOOK: 15→…→3(12) → 23으로 점프(20) → 20→19→17(6) = <mark>38</mark><br>
-SSTF: 15→14→17(11과 거리 3으로 같으면 먼저 요청한 17)→19→20→23→11→8→3 = 1+3+2+1+3+12+3+5 = <mark>30</mark> (교재 표기 31)</li>
+SSTF: 15→14→17(11과 거리 3으로 같으면 먼저 요청한 17)→19→20→23→11→8→3 → 교재 <mark>31</mark> (다시 더하면 1+3+2+1+3+12+3+5 = 30)</li>
 <li><b>짝수 패리티 복구</b>: 남은 비트 + 패리티 비트의 1 개수를 <mark>짝수로</mark> 맞추는 값이 사라진 비트.<br>
 예) 디스크 1, 0, ?, 1 + 짝수 패리티 1 → 보이는 1이 3개(홀수) → <mark>? = 1</mark></li>
 <li><b>데이터 전송 시간</b> = 탐색 + 회전 지연 + 전송. 예) 5ms + 3ms + 0.1ms = 8.1ms</li>
@@ -102,9 +112,9 @@ SSTF: 15→14→17(11과 거리 3으로 같으면 먼저 요청한 17)→19→20
 
 <div class="box exam"><div class="ttl">★ 시험 포인트</div>
 <ul class="tight">
-<li>섹터·트랙·실린더·플래터 용어, CAV(HDD) vs CLV(CD)</li>
+<li>섹터·트랙·실린더·플래터 용어, SSD·NVMe</li>
 <li>전송 시간 3요소 중 탐색 시간이 가장 큼</li>
-<li>SSTF = 기아, 블록 SSTF = 에이징, LOOK = 엘리베이터, C-SCAN = 공평하지만 비효율 / 이동 거리 계산</li>
+<li>SSTF = 기아, 블록 SSTF = 에이징, LOOK = 엘리베이터·현재 사용, SCAN = 기아 X, C-SCAN = 공평하지만 비효율 / 이동 거리 계산</li>
 <li>RAID 0 스트라이핑, 1 미러링, 2 해밍, 3 섹터+패리티, 4 블록+패리티 병목, 5 분산, 6 패리티 2개, 10 vs 0+1</li>
 <li>DMA·MMIO·채널 선택기·폴링, 동기적 vs 비동기적 인터럽트, IRQ, 인터럽트 벡터, SIGINT·SIGKILL·SIGCHLD</li>
 </ul></div>
